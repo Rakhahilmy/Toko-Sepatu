@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
@@ -11,30 +13,48 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-
   final _formKey = GlobalKey<FormState>();
   String errorMessage = '';
   bool _obscurePassword = true;
 
+  // === FUNGSI LOGIN DIPERBAIKI ===
   void _login() async {
-    setState(() {
-      errorMessage = '';
-    });
+    setState(() { errorMessage = ''; });
 
     if (_formKey.currentState!.validate()) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('user_email', emailController.text);
-      if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/home');
-    } else {
-      setState(() {
-        errorMessage = 'Email dan password harus diisi!';
-      });
+      
+      // 1. Ambil daftar pengguna yang sudah terdaftar
+      final String? usersString = prefs.getString('registered_users');
+      if (usersString == null) {
+        setState(() { errorMessage = 'Belum ada akun terdaftar. Silakan Register.'; });
+        return;
+      }
+      List<dynamic> users = jsonDecode(usersString);
+
+      // 2. Cari pengguna dengan email DAN password yang cocok
+      var foundUser = users.firstWhere(
+        (user) => user['email'] == emailController.text && user['password'] == passwordController.text,
+        orElse: () => null, // Kembalikan null jika tidak ada yang cocok
+      );
+
+      if (foundUser != null) {
+        // 3. JIKA BERHASIL: Simpan sesi pengguna dan pindah ke halaman home
+        await prefs.setString('current_user_email', emailController.text);
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, '/home');
+      } else {
+        // 4. JIKA GAGAL: Tampilkan pesan error
+        setState(() {
+          errorMessage = 'Email atau password salah!';
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Tampilan UI Anda TIDAK ADA YANG DIUBAH, hanya logika di atas
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Stack(
@@ -63,10 +83,10 @@ class _LoginPageState extends State<LoginPage> {
                           CircleAvatar(
                             backgroundColor: Colors.white,
                             radius: 38,
-                            child: Image.asset(
-                              'assets/logo_sepatu.png',
-                              width: 54,
-                              height: 54,
+                            child: Lottie.asset(
+                              'assets/logo_animation.json',
+                              width: 64,
+                              height: 64,
                             ),
                           ),
                           const SizedBox(height: 18),
@@ -75,20 +95,20 @@ class _LoginPageState extends State<LoginPage> {
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1976D2),
+                              color: Color.fromARGB(255, 0, 0, 0),
                             ),
                           ),
                           const SizedBox(height: 24),
                           TextFormField(
                             controller: emailController,
                             decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.email, color: Color(0xFF1976D2)),
+                              prefixIcon: Icon(Icons.email, color: Color.fromARGB(255, 18, 18, 18)),
                               labelText: 'Email',
                               border: OutlineInputBorder(),
                             ),
                             validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Email wajib diisi';
+                              if (value == null || value.isEmpty || !value.contains('@')) {
+                                return 'Masukkan email yang valid';
                               }
                               return null;
                             },
@@ -97,7 +117,7 @@ class _LoginPageState extends State<LoginPage> {
                           TextFormField(
                             controller: passwordController,
                             decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.lock, color: Color(0xFF1976D2)),
+                              prefixIcon: const Icon(Icons.lock, color: Color.fromARGB(255, 11, 11, 11)),
                               labelText: 'Password',
                               border: const OutlineInputBorder(),
                               suffixIcon: IconButton(
@@ -105,7 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                                   _obscurePassword
                                       ? Icons.visibility_off
                                       : Icons.visibility,
-                                  color: Colors.blue,
+                                  color: const Color.fromARGB(255, 0, 0, 0),
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -124,15 +144,19 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: 22),
                           if (errorMessage.isNotEmpty)
-                            Text(
-                              errorMessage,
-                              style: const TextStyle(color: Colors.red),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Text(
+                                errorMessage,
+                                style: const TextStyle(color: Colors.red),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1976D2),
+                                backgroundColor: const Color.fromARGB(255, 8, 8, 8),
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -141,7 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                               onPressed: _login,
                               child: const Text(
                                 'Login',
-                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ),
@@ -153,7 +177,7 @@ class _LoginPageState extends State<LoginPage> {
                             child: const Text(
                               'Register',
                               style: TextStyle(
-                                color: Color(0xFF1976D2),
+                                color: Color.fromARGB(255, 9, 9, 9),
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
                               ),
