@@ -78,7 +78,7 @@ class _RegisterPageState extends State<RegisterPage> {
                            TextFormField(
                             controller: emailController,
                             decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.email, color: Color(0xFF1976D2)),
+                              prefixIcon: Icon(Icons.email, color: Color.fromARGB(255, 7, 7, 7)),
                               labelText: 'Email',
                               border: OutlineInputBorder(),
                             ),
@@ -93,7 +93,7 @@ class _RegisterPageState extends State<RegisterPage> {
                           TextFormField(
                             controller: passwordController,
                             decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.lock, color: Color(0xFF1976D2)),
+                              prefixIcon: const Icon(Icons.lock, color: Color.fromARGB(255, 10, 10, 10)),
                               labelText: 'Password',
                               border: const OutlineInputBorder(),
                               suffixIcon: IconButton(
@@ -121,7 +121,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             width: double.infinity,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1976D2),
+                                backgroundColor: const Color.fromARGB(255, 6, 6, 6),
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),

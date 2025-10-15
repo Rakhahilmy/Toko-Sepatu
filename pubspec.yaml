@@ -36,6 +36,8 @@ dependencies:
   getwidget: ^7.0.0
   intl: ^0.20.2
   webview_flutter: ^4.13.0
+  url_launcher: ^6.3.2
+  flutter_rating_bar: ^4.0.1
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +73,16 @@ flutter:
     - assets/salomon_speedcross.png
     - assets/salomon_xultra.png
     - assets/logo_animation.json
+    - assets/nike_banner.png
+    - assets/casio_gshock.jpg
+    - assets/garmin_fenix.jpg
+    - assets/patagonia_fleece.jpg
+    - assets/tnf_jacket.jpg
+    - assets/OakleyTORPEDOrange.jpg
+    - assets/Arcteryx.jpg
+    - assets/BapeABC CamoShark.jpg
+    - assets/CartierParisSantosDumontWristWatchrirca1980s.jpg
+  
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
@@ -107,8 +119,3 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
-  flutter:
-  uses-material-design: true
-  # Tambahkan baris ini untuk memberitahu Flutter aset ada di root build
-  assets:
-    - web/

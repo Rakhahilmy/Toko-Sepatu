@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:webview_flutter/webview_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../models/productmodel.dart';
-import 'product_detail_page.dart';
 import 'cart_page.dart';
+import 'product_detail_page.dart';
+import 'profile_page.dart';
+import 'search_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -17,37 +20,11 @@ class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
   ProductCategory _selectedCategory = ProductCategory.sneaker;
   String _currentUserEmail = '';
-  
-  // 1. Ubah controller menjadi nullable (bisa kosong)
-  WebViewController? _controller;
 
   @override
   void initState() {
     super.initState();
     _loadCurrentUser();
-    
-    // 2. Panggil fungsi inisialisasi yang aman
-    _initializeWebView();
-  }
-
-  // 3. Buat fungsi async terpisah untuk inisialisasi WebView
-  void _initializeWebView() async {
-    // Baris ini adalah kunci perbaikannya.
-    // Ia akan menunggu sampai platform siap untuk WebView.
-    await WebViewPlatform.instance; 
-
-    // Buat controller setelah platform siap
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
-      ..loadRequest(Uri.parse('https://www.nike.com/id'));
-    
-    // Setelah controller siap, update state untuk menampilkannya di UI
-    if (mounted) {
-      setState(() {
-        _controller = controller;
-      });
-    }
   }
 
   Future<void> _loadCurrentUser() async {
@@ -55,6 +32,17 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _currentUserEmail = prefs.getString('current_user_email') ?? 'Tamu';
     });
+  }
+
+  Future<void> _launchNikeURL() async {
+    final Uri url = Uri.parse('https://www.nike.com/id');
+    if (!await launchUrl(url)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka tautan')),
+        );
+      }
+    }
   }
 
   void _onItemTapped(int index) {
@@ -69,20 +57,17 @@ class _HomePageState extends State<HomePage> {
         .where((product) => product.category == _selectedCategory)
         .toList();
 
+    // Perbaikan ada di sini, di pemanggilan SearchPage
     final List<Widget> _widgetOptions = <Widget>[
       _buildHomeContent(filteredProducts),
-      const Center(child: Text('Halaman Pencarian')),
+      // Berikan fungsi _onItemTapped(0) ke SearchPage agar tombol back berfungsi
+      SearchPage(onBack: () => _onItemTapped(0)),
       const CartPage(),
-      const Center(child: Text('Halaman Profil')),
+      const ProfilePage(),
     ];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
       body: _widgetOptions.elementAt(_selectedIndex),
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
@@ -93,7 +78,7 @@ class _HomePageState extends State<HomePage> {
         ],
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
-        selectedItemColor: Colors.orange.shade700,
+        selectedItemColor: const Color.fromARGB(255, 7, 7, 7),
         unselectedItemColor: Colors.grey.shade600,
         showSelectedLabels: false,
         showUnselectedLabels: false,
@@ -105,7 +90,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHomeContent(List<ProductModel> products) {
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0),
+        padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -118,7 +103,7 @@ class _HomePageState extends State<HomePage> {
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
-            _buildWebViewBanner(),
+            _buildClickableBanner(),
             const SizedBox(height: 20),
             const Text('Our', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w300)),
             const Text('Products', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
@@ -134,34 +119,51 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 4. Perbaiki widget WebView untuk menangani kondisi loading
-  Widget _buildWebViewBanner() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        height: 200,
-        child: _controller == null
-            // Jika controller belum siap, tampilkan loading indicator
-            ? const Center(child: CircularProgressIndicator())
-            // Jika sudah siap, baru tampilkan WebView
-            : WebViewWidget(controller: _controller!),
+  Widget _buildClickableBanner() {
+    return GestureDetector(
+      onTap: _launchNikeURL,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Image.asset(
+          'assets/nike_banner.png',
+          height: 120,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              height: 120,
+              color: Colors.grey[300],
+              child: const Center(
+                child: Text('Gagal memuat banner'),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
 
   Widget _buildSearchBar() {
-    return TextField(
-      decoration: InputDecoration(
-        hintText: 'Search Products...',
-        hintStyle: TextStyle(color: Colors.grey.shade500),
-        prefixIcon: Icon(Icons.search, color: Colors.grey.shade500),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+    return GestureDetector(
+      onTap: () {
+        _onItemTapped(1);
+      },
+      child: AbsorbPointer(
+        child: TextField(
+          enabled: false,
+          decoration: InputDecoration(
+            hintText: 'Search Products...',
+            hintStyle: TextStyle(color: Colors.grey.shade500),
+            prefixIcon: Icon(Icons.search, color: Colors.grey.shade500),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          ),
         ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
       ),
     );
   }
@@ -187,7 +189,7 @@ class _HomePageState extends State<HomePage> {
               margin: const EdgeInsets.only(right: 15),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.orange.shade700 : Colors.white,
+                color: isSelected ? const Color.fromARGB(255, 7, 7, 7) : Colors.white,
                 borderRadius: BorderRadius.circular(10),
                 border: isSelected ? null : Border.all(color: Colors.grey.shade300),
               ),
@@ -256,7 +258,7 @@ class _HomePageState extends State<HomePage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.red,
+                          color: const Color.fromARGB(255, 9, 9, 9),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -290,10 +292,10 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         Text(
                           formatCurrency.format(product.finalPrice),
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: Colors.red.shade700,
+                            color: Color.fromARGB(255, 5, 5, 5),
                           ),
                         ),
                         Text(
@@ -309,10 +311,10 @@ class _HomePageState extends State<HomePage> {
                   else
                     Text(
                       formatCurrency.format(product.finalPrice),
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
-                        color: Colors.orange.shade800,
+                        color: Color.fromARGB(255, 9, 9, 9),
                       ),
                     ),
                 ],

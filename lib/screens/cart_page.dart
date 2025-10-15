@@ -29,7 +29,7 @@ class _CartPageState extends State<CartPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.shopping_cart_outlined, size: 80, color: Colors.grey),
+                  Icon(Icons.shopping_cart_outlined, size: 80, color: Color.fromARGB(255, 244, 243, 243)),
                   SizedBox(height: 16),
                   Text('Keranjang Anda kosong', style: TextStyle(fontSize: 18, color: Colors.grey)),
                 ],
@@ -76,10 +76,10 @@ class _CartPageState extends State<CartPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color.fromARGB(255, 2, 2, 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
+            color: const Color.fromARGB(255, 250, 249, 249).withOpacity(0.2),
             spreadRadius: 2,
             blurRadius: 5,
           ),
@@ -92,7 +92,7 @@ class _CartPageState extends State<CartPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Total Harga:', style: TextStyle(fontSize: 16, color: Colors.grey)),
+              const Text('Total Harga:', style: TextStyle(fontSize: 16, color: Color.fromARGB(255, 250, 249, 249))),
               Text(
                 formatCurrency.format(_cartService.getTotalPrice()),
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -102,7 +102,7 @@ class _CartPageState extends State<CartPage> {
           ElevatedButton(
             onPressed: () {},
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange.shade700,
+              backgroundColor: const Color.fromARGB(255, 251, 251, 251),
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
